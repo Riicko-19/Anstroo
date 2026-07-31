@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANSTRO — Fewer Stories. Told in Full.</title>
+<meta name="description" content="ANSTRO is a long-form journal by Jai Pritam SK — deep dives on the stories that matter, without the noise.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,400..600&family=Public+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<style>
+  :root{
+    --paper: #FAF7F0;
+    --paper-soft: #F1ECE0;
+    --ink: #17140F;
+    --ink-dim: #5C574C;
+    --rule: #D9D2C0;
+    --signal: #A5311F;
+    --signal-soft: #C24B36;
+    --navy: #232C3D;
+
+    --serif: 'Newsreader', serif;
+    --sans: 'Public Sans', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior: smooth; }
+  body{
+    margin:0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a{ color:inherit; }
+  ::selection{ background: var(--signal); color: var(--paper); }
+  @media (prefers-reduced-motion: reduce){ *{ animation-duration:.001ms !important; transition-duration:.001ms !important; } }
+  a:focus-visible, button:focus-visible, input:focus-visible{
+    outline: 2px solid var(--signal);
+    outline-offset: 3px;
+  }
+
+  .wrap{ max-width: 1080px; margin: 0 auto; padding: 0 32px; }
+
+  /* ---------- MASTHEAD ---------- */
+  .masthead-top{
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 0;
+  }
+  .masthead-top .wrap{
+    display:flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+
+  .masthead{
+    padding: 44px 0 28px;
+    text-align: center;
+    border-bottom: 3px double var(--ink);
+  }
+  .wordmark{
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(3rem, 8vw, 5.2rem);
+    letter-spacing: 0.02em;
+    margin: 0;
+    text-decoration: none;
+    display: inline-block;
+    color: var(--ink);
+  }
+  .wordmark span{ color: var(--signal); }
+  .tagline{
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    margin: 10px 0 0;
+  }
+
+  nav.navrow{
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  nav.navrow .wrap{
+    display:flex;
+    justify-content: center;
+    gap: 40px;
+    padding: 16px 0;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  nav.navrow a{
+    text-decoration:none;
+    color: var(--ink-dim);
+    padding-bottom: 4px;
+    border-bottom: 1px solid transparent;
+    transition: color .2s ease, border-color .2s ease;
+  }
+  nav.navrow a:hover, nav.navrow a.active{
+    color: var(--signal);
+    border-color: var(--signal);
+  }
+
+  /* ---------- WALKTALK GLOBE ---------- */
+  .walkstalk{
+    background: var(--ink);
+    color: var(--paper);
+    padding: 60px 0 70px;
+    border-bottom: 1px solid var(--rule);
+    position: relative;
+    overflow: hidden;
+  }
+  .walkstalk .section-label{
+    color: rgba(250,247,240,0.55);
+    padding-top: 0;
+  }
+  .walkstalk .section-label::after{ background: rgba(250,247,240,0.18); }
+  .ws-head{ max-width: 640px; margin-bottom: 40px; }
+  .ws-head h1{
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(2rem, 4.4vw, 3rem);
+    line-height: 1.15;
+    margin: 8px 0 16px;
+  }
+  .ws-head h1 em{ font-style: italic; color: var(--signal-soft); font-weight: 400; }
+  .ws-head p{
+    color: rgba(250,247,240,0.68);
+    font-weight: 300;
+    font-size: 1.05rem;
+    max-width: 54ch;
+    margin: 0;
+  }
+  .ws-grid{
+    display:grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 48px;
+    align-items: stretch;
+  }
+  .globe-box{
+    position: relative;
+    border: 1px solid rgba(250,247,240,0.16);
+    background: radial-gradient(ellipse at 50% 40%, rgba(162,49,31,0.10), transparent 65%), #0D0B08;
+    min-height: 480px;
+    cursor: grab;
+  }
+  .globe-box:active{ cursor: grabbing; }
+  .globe-box canvas{ display:block; width:100% !important; height:100% !important; }
+  .globe-hint{
+    position:absolute;
+    left: 18px; bottom: 16px;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(250,247,240,0.45);
+    pointer-events: none;
+  }
+  .globe-loading{
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: rgba(250,247,240,0.5);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .ws-panel{
+    border: 1px solid rgba(250,247,240,0.16);
+    padding: 28px 26px;
+    display:flex;
+    flex-direction: column;
+    min-height: 480px;
+  }
+  .ws-panel .ws-empty{
+    margin: auto 0;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: rgba(250,247,240,0.45);
+    line-height: 1.8;
+  }
+  .ws-panel .ws-empty strong{ color: rgba(250,247,240,0.75); }
+  .ws-loc{
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--signal-soft);
+    display:flex;
+    align-items:center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .ws-loc .pin{
+    width:6px; height:6px; border-radius:50%;
+    background: var(--signal-soft);
+    box-shadow: 0 0 0 3px rgba(194,75,54,0.25);
+  }
+  .ws-region{
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 1.5rem;
+    margin: 0 0 4px;
+  }
+  .ws-time{
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: rgba(250,247,240,0.55);
+    margin-bottom: 22px;
+  }
+  .ws-stories{
+    display:flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+  }
+  .ws-story{
+    border-top: 1px solid rgba(250,247,240,0.14);
+    padding-top: 16px;
+  }
+  .ws-story:first-child{ border-top:none; padding-top:0; }
+  .ws-story .idx{
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--signal-soft);
+  }
+  .ws-story h3{
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 1.08rem;
+    line-height: 1.3;
+    margin: 4px 0 6px;
+    color: var(--paper);
+  }
+  .ws-story p{
+    font-size: 0.86rem;
+    color: rgba(250,247,240,0.62);
+    font-weight: 300;
+    margin: 0 0 8px;
+  }
+  .ws-story .meta{
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: rgba(250,247,240,0.4);
+  }
+  .ws-note{
+    margin-top: 20px;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    color: rgba(250,247,240,0.35);
+    line-height: 1.6;
+  }
+
+  @media (max-width: 860px){
+    .ws-grid{ grid-template-columns: 1fr; }
+    .globe-box{ min-height: 360px; }
+    .ws-panel{ min-height: 320px; }
+  }
+
+  .search-row{
+    display:flex;
+    gap:10px;
+    margin-bottom: 10px;
+  }
+  .search-row input{
+    flex:1;
+    border: 1px solid var(--rule);
+    background: transparent;
+    padding: 12px 14px;
+    font-family: var(--sans);
+    font-size: 0.92rem;
+    color: var(--ink);
+  }
+  .search-row input:focus{ outline: 2px solid var(--signal-soft); outline-offset: 1px; }
+  .search-row button{
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    padding: 0 20px;
+    cursor: pointer;
+  }
+  .search-row button:hover{ background: var(--signal); border-color: var(--signal); }
+  .feed-status{
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--ink-dim);
+    margin-bottom: 6px;
+  }
+
+  /* ---------- LEAD STORY ---------- */
+  .lead{
+    padding: 64px 0 56px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .lead .kicker{
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--signal);
+    margin: 0 0 18px;
+    display:flex;
+    align-items:center;
+    gap: 10px;
+  }
+  .lead .kicker::before{ content:"—"; color: var(--signal); }
+  .lead h1{
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(2.2rem, 5vw, 3.6rem);
+    line-height: 1.1;
+    margin: 0 0 22px;
+    max-width: 18ch;
+  }
+  .lead .dek{
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.3rem;
+    color: var(--ink-dim);
+    max-width: 52ch;
+    margin: 0 0 28px;
+  }
+  .byline-row{
+    display:flex;
+    align-items:center;
+    gap: 18px;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: var(--ink-dim);
+    flex-wrap: wrap;
+  }
+  .byline-row strong{ color: var(--ink); font-weight: 500; }
+  .byline-row .dot{ opacity: 0.5; }
+  .read-link{
+    display:inline-block;
+    margin-top: 30px;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    letter-spacing: 0.04em;
+    text-decoration:none;
+    color: var(--paper);
+    background: var(--ink);
+    padding: 14px 28px;
+    transition: background .2s ease;
+  }
+  .read-link:hover{ background: var(--signal); }
+
+  /* ---------- SECTION LABEL ---------- */
+  .section-label{
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    padding: 44px 0 8px;
+    display:flex;
+    align-items:center;
+    gap: 14px;
+  }
+  .section-label::after{
+    content:"";
+    flex:1;
+    height: 1px;
+    background: var(--rule);
+  }
+
+  /* ---------- FEED ---------- */
+  .feed{ padding-bottom: 30px; }
+  .story{
+    display:grid;
+    grid-template-columns: 70px 1fr;
+    gap: 30px;
+    padding: 38px 0;
+    border-bottom: 1px solid var(--rule);
+    text-decoration:none;
+    color: inherit;
+  }
+  .story:first-child{ padding-top: 30px; }
+  .story .index{
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--signal);
+    padding-top: 6px;
+  }
+  .story h2{
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 1.65rem;
+    line-height: 1.25;
+    margin: 0 0 12px;
+    max-width: 34ch;
+    transition: color .2s ease;
+  }
+  .story:hover h2{ color: var(--signal); }
+  .story p.excerpt{
+    color: var(--ink-dim);
+    max-width: 62ch;
+    margin: 0 0 16px;
+    font-weight: 300;
+  }
+  .story .meta{
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--ink-dim);
+    letter-spacing: 0.03em;
+  }
+  .story .meta strong{ color: var(--ink); font-weight: 500; }
+
+  /* ---------- PHILOSOPHY / ABOUT ---------- */
+  .philosophy{
+    background: var(--ink);
+    color: var(--paper);
+    padding: 90px 0;
+    margin-top: 20px;
+  }
+  .philosophy .wrap{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: start;
+  }
+  .philosophy .section-label{ color: rgba(250,247,240,0.55); }
+  .philosophy .section-label::after{ background: rgba(250,247,240,0.18); }
+  .philosophy h2{
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 2.2rem;
+    line-height: 1.2;
+    margin: 6px 0 0;
+  }
+  .philosophy .body p{
+    color: rgba(250,247,240,0.75);
+    font-weight: 300;
+    margin: 0 0 18px;
+    max-width: 54ch;
+  }
+  .philosophy .body strong{ color: var(--paper); font-weight: 500; }
+  .founder-quote{
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.15rem;
+    line-height: 1.75;
+    color: rgba(250,247,240,0.85);
+    border-left: 2px solid var(--signal-soft);
+    padding-left: 22px;
+    margin: 30px 0 8px;
+    max-width: 50ch;
+  }
+  .founder-quote span{ display:block; }
+  .founder-quote .tag-line{
+    color: var(--signal-soft);
+    font-style: normal;
+    font-weight: 500;
+  }
+
+  .founder-tag{
+    margin-top: 26px;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: rgba(250,247,240,0.55);
+    letter-spacing: 0.04em;
+  }
+  .founder-tag strong{ color: var(--signal-soft); }
+
+  /* ---------- SUBSCRIBE ---------- */
+  .subscribe{
+    padding: 90px 0;
+    text-align: center;
+    border-bottom: 1px solid var(--rule);
+  }
+  .subscribe .section-label{ justify-content:center; }
+  .subscribe .section-label::after{ display:none; }
+  .subscribe h2{
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 2.1rem;
+    margin: 8px 0 14px;
+  }
+  .subscribe p{
+    color: var(--ink-dim);
+    max-width: 46ch;
+    margin: 0 auto 34px;
+    font-weight: 300;
+  }
+  .sub-form{
+    display:flex;
+    justify-content:center;
+    gap: 0;
+    max-width: 440px;
+    margin: 0 auto;
+    border: 1px solid var(--ink);
+  }
+  .sub-form input{
+    flex:1;
+    border:none;
+    background:transparent;
+    padding: 15px 18px;
+    font-family: var(--sans);
+    font-size: 0.95rem;
+    color: var(--ink);
+  }
+  .sub-form input:focus{ outline: none; }
+  .sub-form button{
+    border:none;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    padding: 0 26px;
+    cursor:pointer;
+    transition: background .2s ease;
+  }
+  .sub-form button:hover{ background: var(--signal); }
+  .sub-note{
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--ink-dim);
+    margin-top: 16px;
+  }
+
+  /* ---------- FOOTER ---------- */
+  footer{ padding: 50px 0 40px; }
+  .foot-grid{
+    display:flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 28px;
+  }
+  .foot-brand{
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 1.3rem;
+  }
+  .foot-brand span{ color: var(--signal); }
+  .foot-links{
+    display:flex;
+    gap: 28px;
+    list-style:none;
+    margin:0; padding:0;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--ink-dim);
+  }
+  .foot-links a{ text-decoration:none; color: var(--ink-dim); }
+  .foot-links a:hover{ color: var(--signal); }
+  .copyright{
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--ink-dim);
+    margin-top: 26px;
+    opacity: 0.75;
+  }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 760px){
+    nav.navrow .wrap{ gap: 20px; flex-wrap: wrap; }
+    .story{ grid-template-columns: 1fr; gap: 10px; }
+    .philosophy .wrap{ grid-template-columns: 1fr; gap: 30px; }
+    .sub-form{ flex-direction: column; }
+    .sub-form button{ padding: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="masthead-top">
+  <div class="wrap">
+    <span>Vol. I — Est. 2026</span>
+    <span id="today-date">Friday, July 31, 2026</span>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <a href="#top" class="wordmark">ANSTR<span>O</span></a>
+    <p class="tagline">Fewer stories. Told in full.</p>
+  </div>
+</header>
+
+<nav class="navrow">
+  <div class="wrap">
+    <a href="#top" class="active">Feed</a>
+    <a href="#walkstalk">WalkTalk</a>
+    <a href="#feed">Deep Dives</a>
+    <a href="#philosophy">About</a>
+    <a href="#subscribe">Subscribe</a>
+  </div>
+</nav>
+
+<main id="top">
+
+  <section class="walkstalk" id="walkstalk">
+    <div class="wrap">
+      <div class="ws-head">
+        <p class="section-label" style="padding-top:0;">A New Way to Read the World</p>
+        <h1>WalkTalk. <em>Spin the globe. Land on a story.</em></h1>
+        <p>Every place on Earth is carrying a story right now. Rotate the globe, click anywhere, and ANSTRO surfaces the news and journal entries tied to that place — at that place's own local time.</p>
+      </div>
+      <div class="ws-grid">
+        <div class="globe-box" id="globe-box">
+          <div class="globe-loading" id="globe-loading">Loading globe…</div>
+          <span class="globe-hint">Drag to rotate · Click a place</span>
+        </div>
+        <div class="ws-panel" id="ws-panel">
+          <p class="ws-empty"><strong>Nowhere selected yet.</strong><br>Click anywhere on the globe to open the stories ANSTRO has from that place — right now, at their local time.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lead">
+    <div class="wrap">
+      <p class="kicker">Currently Reading</p>
+      <h1>The Slow Death of the Local Newsroom — and What Comes After</h1>
+      <p class="dek">Newsrooms didn't vanish overnight. They eroded, one buyout and one closed bureau at a time — and the story of what filled the silence is more complicated than "social media killed the news."</p>
+      <div class="byline-row">
+        <span><strong>By Jai Pritam SK</strong></span>
+        <span class="dot">·</span>
+        <span>18 min read</span>
+        <span class="dot">·</span>
+        <span>Investigation</span>
+      </div>
+      <a href="#" class="read-link">Begin Reading →</a>
+    </div>
+  </section>
+
+  <section id="feed">
+    <div class="wrap">
+      <div class="section-label">The Feed</div>
+      <div class="search-row">
+        <input type="text" id="search-input" placeholder="Search ANSTRO's entries…">
+        <button id="search-btn">Search</button>
+      </div>
+      <p class="feed-status" id="feed-status"></p>
+      <div class="feed" id="feed-list">
+
+        <a class="story" href="#">
+          <div class="index">02</div>
+          <div>
+            <h2>Inside the Algorithm That Decides What a Billion People Believe Is True</h2>
+            <p class="excerpt">A months-long look at how recommendation systems quietly shape public understanding of events — built on interviews with the engineers who design them and the researchers trying to audit them.</p>
+            <div class="meta"><strong>Jai Pritam SK</strong> · 22 min read · Technology</div>
+          </div>
+        </a>
+
+        <a class="story" href="#">
+          <div class="index">03</div>
+          <div>
+            <h2>What I Learned Sitting in a Courtroom for Forty-One Days</h2>
+            <p class="excerpt">A personal account of following a single trial from opening statements to verdict — and what it reveals about the gap between how justice is reported and how it actually unfolds.</p>
+            <div class="meta"><strong>Jai Pritam SK</strong> · 15 min read · Field Notes</div>
+          </div>
+        </a>
+
+        <a class="story" href="#">
+          <div class="index">04</div>
+          <div>
+            <h2>The Economics of a City That Refuses to Sleep</h2>
+            <p class="excerpt">Tracing the invisible labor that keeps a 24-hour metro running — night-shift workers, all-night kitchens, and the informal economy that most coverage never mentions.</p>
+            <div class="meta"><strong>Jai Pritam SK</strong> · 20 min read · Society</div>
+          </div>
+        </a>
+
+        <a class="story" href="#">
+          <div class="index">05</div>
+          <div>
+            <h2>On Writing This, Alone, Without a Newsroom Behind Me</h2>
+            <p class="excerpt">Why I started ANSTRO instead of joining a masthead — and an honest reckoning with what independent long-form journalism can and can't do.</p>
+            <div class="meta"><strong>Jai Pritam SK</strong> · 9 min read · Notebook</div>
+          </div>
+        </a>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="philosophy" id="philosophy">
+    <div class="wrap">
+      <div>
+        <div class="section-label">Why ANSTRO</div>
+        <h2>News, told the way it deserves to be told.</h2>
+      </div>
+      <div class="body">
+        <p>Most news today is optimized for speed — short, fast, forgettable. <strong>ANSTRO does the opposite.</strong> Every piece here, whether it covers a headline event or a private reflection, gets the same treatment: time, depth, and a single clear voice.</p>
+        <p>There's no separate "blog" section and "news" section. A story about a city council vote and a story about a quiet Tuesday morning are held to the same standard — is it true, is it well told, and is it worth your time.</p>
+        <p class="founder-tag">Founded &amp; written by <strong>Jai Pritam SK</strong></p>
+        <blockquote class="founder-quote">
+          <span>"I did not build ANSTRO to shout the news faster.</span>
+          <span>I built it to say the truth slower, and mean it.</span>
+          <span>Every headline hides a person nobody asked about.</span>
+          <span>Every silence hides a story nobody chased.</span>
+          <span>I write until the noise settles and only the truth is left standing.</span>
+          <span>Not everything urgent deserves your attention.</span>
+          <span>Not everything quiet deserves your neglect.</span>
+          <span>I am not reporting the world. I am paying attention to it.</span>
+          <span class="tag-line">This is ANSTRO — slower, deeper, mine."</span>
+        </blockquote>
+        <p class="founder-tag" style="opacity:0.7; font-size:0.7rem; margin-top:10px;">— Jai Pritam SK, Founder &amp; Editor</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="subscribe" id="subscribe">
+    <div class="wrap">
+      <div class="section-label">Subscribe</div>
+      <h2>One email, when there's something worth reading.</h2>
+      <p>No daily digest, no breaking-news alerts. Just a note when a new deep dive is published.</p>
+      <form class="sub-form" onsubmit="event.preventDefault(); this.querySelector('input').value=''; this.nextElementSibling.hidden=false;">
+        <label for="email" style="position:absolute;left:-9999px;">Email address</label>
+        <input id="email" type="email" placeholder="you@example.com" required>
+        <button type="submit">Subscribe</button>
+      </form>
+      <p class="sub-note" hidden>You're subscribed. Thank you for reading closely.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <a href="#top" class="foot-brand">ANSTR<span>O</span></a>
+      <ul class="foot-links">
+        <li><a href="#feed">Feed</a></li>
+        <li><a href="#philosophy">About</a></li>
+        <li><a href="mailto:editor@anstro.com">Contact</a></li>
+      </ul>
+    </div>
+    <p class="copyright">© 2026 ANSTRO. Founded and written by Jai Pritam SK. All rights reserved.</p>
+  </div>
+</footer>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ---------- WalkTalk sample story database ---------- */
+/* Placeholder content only. Swap this for a real, location-tagged
+   feed once ANSTRO has a publishing backend / news API behind it. */
+const STORY_DB = {
+  "North America": [
+    { headline: "The Freight Yards That Never Made the Front Page", dek: "A look at the logistics workers keeping supply chains moving overnight.", read: "14 min", tag: "Economy" },
+    { headline: "Small-Town Newspapers, One Year After the Buyout", dek: "Following three local reporters after their newsroom was sold to a hedge fund.", read: "19 min", tag: "Media" }
+  ],
+  "South America": [
+    { headline: "The River That Feeds Eleven Countries", dek: "Reporting from communities along a waterway central to a continent's water future.", read: "17 min", tag: "Environment" },
+    { headline: "Inside a City Rebuilding After the Flood", dek: "A year of recovery, told through the people who refused to leave.", read: "12 min", tag: "Field Notes" }
+  ],
+  "Europe": [
+    { headline: "The Archive Nobody Wanted to Open", dek: "Decades-old records are forcing a reckoning few institutions were prepared for.", read: "21 min", tag: "Investigation" },
+    { headline: "A Continent's Quiet Energy Bet", dek: "How one region is wagering its industrial future on a single infrastructure project.", read: "16 min", tag: "Technology" }
+  ],
+  "Africa": [
+    { headline: "The Engineers Wiring a Continent's Next Grid", dek: "On the ground with the teams building power infrastructure from scratch.", read: "18 min", tag: "Technology" },
+    { headline: "A Harvest Season Decided by an App", dek: "How mobile pricing tools are reshaping bargaining power for smallholder farmers.", read: "13 min", tag: "Economy" }
+  ],
+  "Middle East": [
+    { headline: "The Port City Betting on a Different Future", dek: "A dispatch from a region trying to write a new economic story for itself.", read: "20 min", tag: "Field Notes" },
+    { headline: "Water, Not Oil, Is the Next Negotiation", dek: "Inside the diplomacy nobody is covering closely enough.", read: "15 min", tag: "Investigation" }
+  ],
+  "South Asia": [
+    { headline: "The Monsoon Forecast That Changed a Season", dek: "How a single prediction model is reshaping planting decisions for millions.", read: "16 min", tag: "Environment" },
+    { headline: "A Call Center City, Twenty Years Later", dek: "Revisiting the workers who built an industry — and what came after.", read: "22 min", tag: "Society" }
+  ],
+  "East Asia": [
+    { headline: "The Factory Floor Learning to Run Itself", dek: "Inside the automation shift changing what a manufacturing job even means.", read: "17 min", tag: "Technology" },
+    { headline: "A Generation Choosing Not to Buy", dek: "On the quiet consumer shift worrying an entire economic model.", read: "14 min", tag: "Economy" }
+  ],
+  "Southeast Asia": [
+    { headline: "The Reef Scientists Are Racing to Map", dek: "A season aboard a research vessel documenting change before it's gone.", read: "19 min", tag: "Environment" },
+    { headline: "The Ferry Route That Built a Trade Network", dek: "How an informal shipping lane became essential infrastructure.", read: "12 min", tag: "Field Notes" }
+  ],
+  "Oceania": [
+    { headline: "The Island Nations Rewriting Climate Diplomacy", dek: "How the smallest delegations are changing the terms of the conversation.", read: "18 min", tag: "Investigation" },
+    { headline: "A Fire Season, Told by Those Who Stayed", dek: "First-person accounts from a community that chose to rebuild in place.", read: "15 min", tag: "Field Notes" }
+  ],
+  "Russia & Central Asia": [
+    { headline: "The Pipeline Route Nobody Agrees On", dek: "Mapping the competing interests behind a single stretch of infrastructure.", read: "20 min", tag: "Investigation" },
+    { headline: "Life Along the New Silk Road", dek: "Dispatches from towns transformed by a trade corridor decades in the making.", read: "16 min", tag: "Field Notes" }
+  ],
+  "Polar North": [
+    { headline: "The Scientists Wintering Where the Sun Doesn't Rise", dek: "A season inside a research station studying a rapidly changing Arctic.", read: "21 min", tag: "Environment" }
+  ],
+  "Polar South": [
+    { headline: "What the Ice Cores Are Telling Us", dek: "Inside the drilling project reconstructing 800,000 years of climate history.", read: "19 min", tag: "Environment" }
+  ],
+  "Open Ocean": [
+    { headline: "The Cables Carrying the Entire Internet", dek: "A look at the undersea infrastructure almost no one thinks about.", read: "17 min", tag: "Technology" },
+    { headline: "Tracking a Species That Crosses Every Border", dek: "A season with the researchers following migratory patterns no treaty covers.", read: "14 min", tag: "Environment" }
+  ]
+};
+
+const REGIONS = [
+  { name: "Polar North", latMin: 75, latMax: 90, lonMin: -180, lonMax: 180 },
+  { name: "Polar South", latMin: -90, latMax: -58, lonMin: -180, lonMax: 180 },
+  { name: "North America", latMin: 15, latMax: 75, lonMin: -170, lonMax: -50 },
+  { name: "South America", latMin: -58, latMax: 15, lonMin: -90, lonMax: -32 },
+  { name: "Europe", latMin: 35, latMax: 72, lonMin: -25, lonMax: 45 },
+  { name: "Middle East", latMin: 12, latMax: 42, lonMin: 34, lonMax: 63 },
+  { name: "Africa", latMin: -35, latMax: 37, lonMin: -20, lonMax: 52 },
+  { name: "Russia & Central Asia", latMin: 38, latMax: 75, lonMin: 45, lonMax: 180 },
+  { name: "South Asia", latMin: 5, latMax: 38, lonMin: 60, lonMax: 92 },
+  { name: "East Asia", latMin: 18, latMax: 55, lonMin: 92, lonMax: 145 },
+  { name: "Southeast Asia", latMin: -11, latMax: 23, lonMin: 92, lonMax: 141 },
+  { name: "Oceania", latMin: -50, latMax: -8, lonMin: 110, lonMax: 180 }
+];
+
+function regionFor(lat, lon){
+  for(const r of REGIONS){
+    if(lat >= r.latMin && lat <= r.latMax && lon >= r.lonMin && lon <= r.lonMax) return r.name;
+  }
+  return "Open Ocean";
+}
+
+function approxLocalTime(lon){
+  const now = new Date();
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+  const offsetHours = Math.round(lon / 15);
+  return new Date(utcMs + offsetHours * 3600000);
+}
+const timeFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+/* ---------- Scene setup ---------- */
+const box = document.getElementById('globe-box');
+const loadingEl = document.getElementById('globe-loading');
+const panel = document.getElementById('ws-panel');
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, box.clientWidth / box.clientHeight, 0.1, 100);
+camera.position.set(0, 0, 3.1);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(box.clientWidth, box.clientHeight);
+box.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.7;
+controls.enablePan = false;
+controls.minDistance = 2.1;
+controls.maxDistance = 5;
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+sun.position.set(5, 3, 4);
+scene.add(sun);
+
+// Starfield
+const starGeo = new THREE.BufferGeometry();
+const starCount = 900;
+const starPos = new Float32Array(starCount * 3);
+for(let i = 0; i < starCount; i++){
+  const r = 20 + Math.random() * 30;
+  const theta = Math.random() * Math.PI * 2;
+  const phi = Math.acos(2 * Math.random() - 1);
+  starPos[i*3] = r * Math.sin(phi) * Math.cos(theta);
+  starPos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+  starPos[i*3+2] = r * Math.cos(phi);
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.045, sizeAttenuation: true })));
+
+// Globe
+const globeGeo = new THREE.SphereGeometry(1, 64, 64);
+const loader = new THREE.TextureLoader();
+const globeMat = new THREE.MeshPhongMaterial({ color: 0x2a3550, shininess: 6 });
+const globe = new THREE.Mesh(globeGeo, globeMat);
+scene.add(globe);
+
+loader.load(
+  'https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg',
+  (tex) => { globeMat.map = tex; globeMat.color.set(0xffffff); globeMat.needsUpdate = true; loadingEl.style.display = 'none'; },
+  undefined,
+  () => { loadingEl.textContent = 'Globe (offline texture unavailable)'; }
+);
+setTimeout(() => { if(loadingEl) loadingEl.style.display = 'none'; }, 4000);
+
+// Atmosphere glow
+const glowGeo = new THREE.SphereGeometry(1.04, 48, 48);
+const glowMat = new THREE.MeshBasicMaterial({ color: 0xA5311F, transparent: true, opacity: 0.08, side: THREE.BackSide });
+scene.add(new THREE.Mesh(glowGeo, glowMat));
+
+// Click marker
+let marker = null;
+function placeMarker(point){
+  if(marker) scene.remove(marker);
+  const geo = new THREE.SphereGeometry(0.02, 16, 16);
+  const mat = new THREE.MeshBasicMaterial({ color: 0xC24B36 });
+  marker = new THREE.Mesh(geo, mat);
+  marker.position.copy(point).multiplyScalar(1.015);
+  scene.add(marker);
+}
+
+/* ---------- Click-to-select (ignores drags) ---------- */
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let downPos = null;
+
+renderer.domElement.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if(!downPos) return;
+  const dx = e.clientX - downPos.x, dy = e.clientY - downPos.y;
+  downPos = null;
+  if(Math.sqrt(dx*dx + dy*dy) > 6) return; // was a drag, not a click
+
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const hit = raycaster.intersectObject(globe)[0];
+  if(!hit) return;
+
+  const p = hit.point;
+  const radius = p.length();
+  const lat = 90 - Math.acos(p.y / radius) * 180 / Math.PI;
+  const lon = ((270 + (Math.atan2(p.x, p.z) * 180 / Math.PI)) % 360) - 180;
+
+  placeMarker(p);
+  selectLocation(lat, lon);
+});
+
+/* Fetch with a hard timeout so a slow/unreachable API can never hang the UI */
+async function fetchJSON(url, ms = 6000){
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try{
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if(!res.ok) throw new Error('bad response');
+    return await res.json();
+  }catch(err){
+    clearTimeout(timer);
+    return null;
+  }
+}
+
+/* Request id guards against a slow earlier click overwriting a newer one */
+let requestId = 0;
+
+async function selectLocation(lat, lon){
+  const myRequest = ++requestId;
+  const coords = `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
+  const localDate = approxLocalTime(lon);
+
+  panel.innerHTML = `
+    <div class="ws-loc"><span class="pin"></span>${coords}</div>
+    <h3 class="ws-region">Pinpointing place…</h3>
+    <p class="ws-time">${timeFmt.format(localDate)} · local time (approx.)</p>
+    <p class="ws-empty" style="margin:0;">Reverse-geocoding this exact spot…</p>
+  `;
+
+  // Step 1 — real reverse geocoding (BigDataCloud client API, free, no key, CORS-enabled)
+  const geo = await fetchJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+  if(myRequest !== requestId) return; // a newer click superseded this one
+
+  let placeName, countryName, isOcean;
+  if(geo && (geo.countryName || geo.locality)){
+    const city = geo.city || geo.locality || '';
+    countryName = geo.countryName || '';
+    placeName = city && countryName ? `${city}, ${countryName}` : (countryName || city);
+    isOcean = !countryName && !city;
+  }
+  if(!placeName){
+    countryName = regionFor(lat, lon);
+    placeName = countryName === 'Open Ocean' ? geo?.oceanName || 'The Open Ocean' : countryName;
+    isOcean = placeName.toLowerCase().includes('ocean');
+  }
+
+  panel.innerHTML = `
+    <div class="ws-loc"><span class="pin"></span>${coords}</div>
+    <h3 class="ws-region">${placeName}</h3>
+    <p class="ws-time">${timeFmt.format(localDate)} · local time (approx.)</p>
+    <p class="ws-empty" style="margin:0;">Pulling live coverage for this location…</p>
+  `;
+
+  // Step 2 — real live news via GDELT's open Doc API (free, no key)
+  const newsQuery = isOcean ? null : (countryName || placeName);
+  let liveArticles = [];
+  if(newsQuery){
+    const news = await fetchJSON(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(newsQuery)}&mode=artlist&maxrecords=5&format=json&sort=hybridrel`);
+    if(myRequest !== requestId) return;
+    if(news && Array.isArray(news.articles)) liveArticles = news.articles.slice(0, 5);
+  }
+
+  let storiesHTML, noteHTML;
+  if(liveArticles.length){
+    storiesHTML = liveArticles.map((a, i) => {
+      const d = a.seendate ? `${a.seendate.slice(0,4)}-${a.seendate.slice(4,6)}-${a.seendate.slice(6,8)}` : '';
+      return `
+        <div class="ws-story">
+          <div class="idx">LIVE · ${String(i+1).padStart(2,'0')}</div>
+          <h3><a href="${a.url}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">${a.title || 'Untitled report'}</a></h3>
+          <div class="meta">${a.domain || 'source unknown'} ${d ? '· ' + d : ''}</div>
+        </div>`;
+    }).join('');
+    noteHTML = `<p class="ws-note">Live headlines for "${newsQuery}", pulled just now from GDELT's open news index. Click any headline to read the full report at its source.</p>`;
+  } else {
+    const region = regionFor(lat, lon);
+    const fallback = STORY_DB[region] || STORY_DB["Open Ocean"];
+    storiesHTML = fallback.map((s, i) => `
+      <div class="ws-story">
+        <div class="idx">${String(i+1).padStart(2,'0')}</div>
+        <h3>${s.headline}</h3>
+        <p>${s.dek}</p>
+        <div class="meta">Jai Pritam SK · ${s.read} · ${s.tag}</div>
+      </div>`).join('');
+    noteHTML = `<p class="ws-note">No live wire coverage came back for this exact spot just now, so ANSTRO is showing sample entries instead. Try another location, or click again in a moment.</p>`;
+  }
+
+  panel.innerHTML = `
+    <div class="ws-loc"><span class="pin"></span>${coords}</div>
+    <h3 class="ws-region">${placeName}</h3>
+    <p class="ws-time">${timeFmt.format(localDate)} · local time (approx.)</p>
+    <div class="ws-stories">${storiesHTML}</div>
+    ${noteHTML}
+  `;
+}
+
+/* ---------- Resize + render loop ---------- */
+function onResize(){
+  const w = box.clientWidth, h = box.clientHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', onResize);
+
+function animate(){
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+
+<script>
+(function(){
+  const feedList = document.getElementById('feed-list');
+  const feedStatus = document.getElementById('feed-status');
+  const searchInput = document.getElementById('search-input');
+  const searchBtn = document.getElementById('search-btn');
+
+  if(!window.ANSTRO_CONFIGURED){
+    feedStatus.textContent = 'Showing sample entries — connect Supabase (see SETUP.md) to publish your own.';
+    return; // leave the static fallback cards exactly as they are
+  }
+
+  const sb = supabase.createClient(window.ANSTRO_CONFIG.SUPABASE_URL, window.ANSTRO_CONFIG.SUPABASE_ANON_KEY);
+
+  function renderArticles(list){
+    if(!list.length){
+      feedList.innerHTML = `<p style="font-family:var(--mono);font-size:0.85rem;color:var(--ink-dim);padding:30px 0;">No published entries yet. Add one from <a href="admin.html" style="color:var(--signal-soft);">the admin console</a>.</p>`;
+      return;
+    }
+    feedList.innerHTML = list.map((a, i) => `
+      <a class="story" href="article.html?slug=${encodeURIComponent(a.slug)}">
+        <div class="index">${String(i+1).padStart(2,'0')}</div>
+        <div>
+          <h2>${a.headline}</h2>
+          <p class="excerpt">${a.dek || ''}</p>
+          <div class="meta"><strong>${a.byline || 'Jai Pritam SK'}</strong> · ${a.read_time || ''} · ${a.tag || ''}</div>
+        </div>
+      </a>
+    `).join('');
+  }
+
+  async function loadFeed(){
+    feedStatus.textContent = 'Loading live entries…';
+    const { data, error } = await sb.from('articles').select('*').eq('published', true).order('created_at', { ascending: false });
+    if(error){
+      feedStatus.textContent = 'Could not reach the database — showing sample entries instead.';
+      return;
+    }
+    feedStatus.textContent = data.length ? `${data.length} published entr${data.length === 1 ? 'y' : 'ies'}` : '';
+    renderArticles(data);
+  }
+
+  async function runSearch(){
+    const term = searchInput.value.trim();
+    if(!term) return loadFeed();
+    feedStatus.textContent = `Searching for "${term}"…`;
+    const { data, error } = await sb.from('articles')
+      .select('*')
+      .eq('published', true)
+      .or(`headline.ilike.%${term}%,dek.ilike.%${term}%,body.ilike.%${term}%`)
+      .order('created_at', { ascending: false });
+    if(error){ feedStatus.textContent = 'Search failed — try again.'; return; }
+    feedStatus.textContent = `${data.length} result${data.length === 1 ? '' : 's'} for "${term}"`;
+    renderArticles(data);
+  }
+
+  searchBtn.addEventListener('click', runSearch);
+  searchInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') runSearch(); });
+
+  loadFeed();
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANSTRO — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,400..600&family=Public+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<style>
+  :root{
+    --paper:#FAF7F0; --ink:#17140F; --ink-dim:#5C574C; --rule:#D9D2C0;
+    --signal:#A5311F; --signal-soft:#C24B36;
+    --serif:'Newsreader',serif; --sans:'Public Sans',sans-serif; --mono:'IBM Plex Mono',monospace;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); line-height:1.6; }
+  .wrap{ max-width:880px; margin:0 auto; padding:0 24px; }
+  header{ border-bottom:3px double var(--ink); padding:28px 0; text-align:center; }
+  .wordmark{ font-family:var(--serif); font-weight:600; font-size:2.2rem; text-decoration:none; color:var(--ink); }
+  .wordmark span{ color:var(--signal); }
+  .tag{ font-family:var(--mono); font-size:0.72rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-dim); }
+  main{ padding:50px 0 90px; }
+  .card{ border:1px solid var(--rule); padding:32px; max-width:420px; margin:0 auto; }
+  .card h2{ font-family:var(--serif); font-weight:600; font-size:1.5rem; margin:0 0 22px; }
+  label{ display:block; font-family:var(--mono); font-size:0.7rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--ink-dim); margin:16px 0 6px; }
+  input, textarea{ width:100%; border:1px solid var(--rule); background:transparent; padding:11px 12px; font-family:var(--sans); font-size:0.95rem; color:var(--ink); }
+  textarea{ resize:vertical; min-height:100px; font-family:var(--serif); font-size:1rem; }
+  input:focus, textarea:focus{ outline:2px solid var(--signal-soft); outline-offset:1px; }
+  button{ cursor:pointer; border:none; font-family:var(--mono); font-size:0.78rem; letter-spacing:0.04em; }
+  .btn{ background:var(--ink); color:var(--paper); padding:12px 22px; margin-top:20px; width:100%; }
+  .btn:hover{ background:var(--signal); }
+  .btn-link{ background:none; color:var(--signal); text-decoration:underline; padding:0; margin-top:14px; display:block; text-align:center; width:100%; }
+  .msg{ font-family:var(--mono); font-size:0.76rem; margin-top:14px; padding:10px 12px; border-left:2px solid var(--signal-soft); display:none; }
+  .msg.show{ display:block; }
+  .msg.error{ color:var(--signal); }
+  .msg.ok{ color: #3f6b3f; border-color:#3f6b3f; }
+
+  .topbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:34px; flex-wrap:wrap; gap:12px; }
+  .signout{ background:transparent; border:1px solid var(--rule); color:var(--ink-dim); padding:8px 16px; }
+  .signout:hover{ border-color:var(--signal); color:var(--signal); }
+
+  .composer{ border:1px solid var(--rule); padding:28px; margin-bottom:44px; }
+  .composer h3{ font-family:var(--serif); font-weight:600; font-size:1.3rem; margin:0 0 6px; }
+  .composer .hint{ font-family:var(--mono); font-size:0.72rem; color:var(--ink-dim); margin-bottom:6px; }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .publish-row{ display:flex; align-items:center; gap:10px; margin-top:18px; }
+  .publish-row input[type=checkbox]{ width:auto; }
+  .publish-row label{ margin:0; }
+
+  table{ width:100%; border-collapse:collapse; }
+  th, td{ text-align:left; padding:12px 10px; border-bottom:1px solid var(--rule); font-size:0.9rem; vertical-align:top; }
+  th{ font-family:var(--mono); font-size:0.68rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--ink-dim); }
+  td.headline{ font-family:var(--serif); font-weight:600; }
+  .pill{ font-family:var(--mono); font-size:0.65rem; padding:3px 8px; border:1px solid var(--rule); }
+  .pill.live{ border-color:#3f6b3f; color:#3f6b3f; }
+  .pill.draft{ border-color:var(--ink-dim); color:var(--ink-dim); }
+  .rowbtns{ display:flex; gap:8px; }
+  .rowbtns button{ background:none; border:1px solid var(--rule); padding:6px 10px; font-size:0.68rem; }
+  .rowbtns button:hover{ border-color:var(--signal); color:var(--signal); }
+
+  .warn{ font-family:var(--mono); font-size:0.72rem; color:var(--ink-dim); border:1px dashed var(--rule); padding:16px; margin-bottom:30px; }
+  .warn strong{ color:var(--signal); }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="index.html" class="wordmark">ANSTR<span>O</span></a>
+  <p class="tag">Admin Console</p>
+</header>
+
+<main class="wrap">
+
+  <div id="config-warning" class="warn" style="display:none;">
+    <strong>Not connected yet.</strong> Open <code>config.js</code> and paste in your Supabase Project URL and anon key. See SETUP.md for the exact steps.
+  </div>
+
+  <!-- LOGIN / SIGNUP -->
+  <div id="auth-view">
+    <div class="card">
+      <h2>Sign in</h2>
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password">
+      <button class="btn" id="signin-btn">Sign In</button>
+      <button class="btn-link" id="toggle-signup">Don't have an account? Create one</button>
+      <div class="msg" id="auth-msg"></div>
+    </div>
+  </div>
+
+  <!-- NOT ADMIN -->
+  <div id="not-admin-view" style="display:none;">
+    <div class="card">
+      <h2>Account created</h2>
+      <p style="font-family:var(--mono); font-size:0.8rem; color:var(--ink-dim); line-height:1.8;">
+        You're signed in, but this account isn't marked as an admin yet.<br><br>
+        Go to your Supabase dashboard → Table Editor → <code>profiles</code> table → find your row → set <code>is_admin</code> to <code>true</code>. Then refresh this page.
+      </p>
+      <button class="btn" id="signout-1">Sign Out</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard-view" style="display:none;">
+    <div class="topbar">
+      <div>
+        <p class="tag" style="margin:0;">Signed in as <span id="who"></span></p>
+      </div>
+      <button class="signout" id="signout-2">Sign Out</button>
+    </div>
+
+    <div class="composer">
+      <h3 id="composer-title">New Entry</h3>
+      <p class="hint">Blended feed — this covers both news pieces and journal posts. No separate category needed.</p>
+      <input type="hidden" id="edit-id">
+      <label for="f-headline">Headline</label>
+      <input id="f-headline" type="text" placeholder="A headline worth the reader's time">
+      <label for="f-dek">Dek (subheading)</label>
+      <input id="f-dek" type="text" placeholder="One sentence that earns the click">
+      <label for="f-body">Body</label>
+      <textarea id="f-body" placeholder="Write the full piece here..."></textarea>
+      <div class="row2">
+        <div>
+          <label for="f-tag">Tag</label>
+          <input id="f-tag" type="text" placeholder="Investigation, Field Notes, Notebook…">
+        </div>
+        <div>
+          <label for="f-read">Read time</label>
+          <input id="f-read" type="text" placeholder="e.g. 12 min">
+        </div>
+      </div>
+      <div class="publish-row">
+        <input type="checkbox" id="f-published">
+        <label for="f-published" style="margin:0;">Publish immediately (visible on the live site)</label>
+      </div>
+      <button class="btn" id="save-btn">Save Entry</button>
+      <button class="btn-link" id="cancel-edit" style="display:none;">Cancel edit</button>
+      <div class="msg" id="save-msg"></div>
+    </div>
+
+    <h3 style="font-family:var(--serif);">All Entries</h3>
+    <table>
+      <thead><tr><th>Headline</th><th>Status</th><th>Updated</th><th></th></tr></thead>
+      <tbody id="article-rows"></tbody>
+    </table>
+  </div>
+
+</main>
+
+<script>
+if(!window.ANSTRO_CONFIGURED){
+  document.getElementById('config-warning').style.display = 'block';
+}
+
+const sb = window.ANSTRO_CONFIGURED
+  ? supabase.createClient(window.ANSTRO_CONFIG.SUPABASE_URL, window.ANSTRO_CONFIG.SUPABASE_ANON_KEY)
+  : null;
+
+const authView = document.getElementById('auth-view');
+const notAdminView = document.getElementById('not-admin-view');
+const dashView = document.getElementById('dashboard-view');
+const authMsg = document.getElementById('auth-msg');
+
+let signupMode = false;
+document.getElementById('toggle-signup').addEventListener('click', () => {
+  signupMode = !signupMode;
+  document.querySelector('#auth-view h2').textContent = signupMode ? 'Create account' : 'Sign in';
+  document.getElementById('signin-btn').textContent = signupMode ? 'Create Account' : 'Sign In';
+  document.getElementById('toggle-signup').textContent = signupMode ? 'Already have an account? Sign in' : "Don't have an account? Create one";
+});
+
+function showMsg(el, text, ok){
+  el.textContent = text;
+  el.className = 'msg show ' + (ok ? 'ok' : 'error');
+}
+
+document.getElementById('signin-btn').addEventListener('click', async () => {
+  if(!sb) return;
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  if(!email || !password) return showMsg(authMsg, 'Enter an email and password.', false);
+
+  const { error } = signupMode
+    ? await sb.auth.signUp({ email, password })
+    : await sb.auth.signInWithPassword({ email, password });
+
+  if(error) return showMsg(authMsg, error.message, false);
+  if(signupMode) return showMsg(authMsg, 'Account created — now sign in.', true);
+  checkSession();
+});
+
+document.getElementById('signout-1').addEventListener('click', () => sb.auth.signOut().then(checkSession));
+document.getElementById('signout-2').addEventListener('click', () => sb.auth.signOut().then(checkSession));
+
+async function checkSession(){
+  if(!sb) return;
+  const { data: { session } } = await sb.auth.getSession();
+  if(!session){
+    authView.style.display = 'block';
+    notAdminView.style.display = 'none';
+    dashView.style.display = 'none';
+    return;
+  }
+  const { data: profile } = await sb.from('profiles').select('is_admin, email').eq('id', session.user.id).single();
+  if(!profile || !profile.is_admin){
+    authView.style.display = 'none';
+    notAdminView.style.display = 'block';
+    dashView.style.display = 'none';
+    return;
+  }
+  authView.style.display = 'none';
+  notAdminView.style.display = 'none';
+  dashView.style.display = 'block';
+  document.getElementById('who').textContent = profile.email;
+  loadArticles();
+}
+
+function slugify(str){
+  return str.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80) || 'entry-' + Date.now();
+}
+
+document.getElementById('save-btn').addEventListener('click', async () => {
+  if(!sb) return;
+  const id = document.getElementById('edit-id').value;
+  const headline = document.getElementById('f-headline').value.trim();
+  const dek = document.getElementById('f-dek').value.trim();
+  const body = document.getElementById('f-body').value.trim();
+  const tag = document.getElementById('f-tag').value.trim() || 'Notebook';
+  const read_time = document.getElementById('f-read').value.trim() || '5 min';
+  const published = document.getElementById('f-published').checked;
+  const saveMsg = document.getElementById('save-msg');
+
+  if(!headline){ return showMsg(saveMsg, 'A headline is required.', false); }
+
+  const payload = { headline, dek, body, tag, read_time, published, updated_at: new Date().toISOString() };
+
+  let error;
+  if(id){
+    ({ error } = await sb.from('articles').update(payload).eq('id', id));
+  } else {
+    payload.slug = slugify(headline);
+    payload.byline = 'Jai Pritam SK';
+    ({ error } = await sb.from('articles').insert(payload));
+  }
+
+  if(error) return showMsg(saveMsg, error.message, false);
+  showMsg(saveMsg, 'Saved.', true);
+  resetComposer();
+  loadArticles();
+});
+
+document.getElementById('cancel-edit').addEventListener('click', resetComposer);
+
+function resetComposer(){
+  document.getElementById('edit-id').value = '';
+  document.getElementById('f-headline').value = '';
+  document.getElementById('f-dek').value = '';
+  document.getElementById('f-body').value = '';
+  document.getElementById('f-tag').value = '';
+  document.getElementById('f-read').value = '';
+  document.getElementById('f-published').checked = false;
+  document.getElementById('composer-title').textContent = 'New Entry';
+  document.getElementById('cancel-edit').style.display = 'none';
+}
+
+async function loadArticles(){
+  const { data, error } = await sb.from('articles').select('*').order('updated_at', { ascending: false });
+  const tbody = document.getElementById('article-rows');
+  if(error){ tbody.innerHTML = `<tr><td colspan="4">Couldn't load articles: ${error.message}</td></tr>`; return; }
+  if(!data.length){ tbody.innerHTML = `<tr><td colspan="4">No entries yet — write your first one above.</td></tr>`; return; }
+
+  tbody.innerHTML = data.map(a => `
+    <tr>
+      <td class="headline">${a.headline}</td>
+      <td><span class="pill ${a.published ? 'live' : 'draft'}">${a.published ? 'Live' : 'Draft'}</span></td>
+      <td>${new Date(a.updated_at).toLocaleDateString()}</td>
+      <td>
+        <div class="rowbtns">
+          <button onclick="editArticle('${a.id}')">Edit</button>
+          <button onclick="deleteArticle('${a.id}')">Delete</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+  window.__articles = data;
+}
+
+window.editArticle = function(id){
+  const a = window.__articles.find(x => x.id === id);
+  if(!a) return;
+  document.getElementById('edit-id').value = a.id;
+  document.getElementById('f-headline').value = a.headline || '';
+  document.getElementById('f-dek').value = a.dek || '';
+  document.getElementById('f-body').value = a.body || '';
+  document.getElementById('f-tag').value = a.tag || '';
+  document.getElementById('f-read').value = a.read_time || '';
+  document.getElementById('f-published').checked = !!a.published;
+  document.getElementById('composer-title').textContent = 'Editing: ' + a.headline;
+  document.getElementById('cancel-edit').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+window.deleteArticle = async function(id){
+  if(!confirm('Delete this entry permanently?')) return;
+  await sb.from('articles').delete().eq('id', id);
+  loadArticles();
+};
+
+if(sb){ checkSession(); }
+</script>
+
+</body>
+</html>

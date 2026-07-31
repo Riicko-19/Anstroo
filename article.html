@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANSTRO — Article</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,400..600&family=Public+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<style>
+  :root{
+    --paper:#FAF7F0; --ink:#17140F; --ink-dim:#5C574C; --rule:#D9D2C0;
+    --signal:#A5311F; --signal-soft:#C24B36;
+    --serif:'Newsreader',serif; --sans:'Public Sans',sans-serif; --mono:'IBM Plex Mono',monospace;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); line-height:1.7; }
+  .wrap{ max-width:720px; margin:0 auto; padding:0 24px; }
+  header{ border-bottom:3px double var(--ink); padding:22px 0; text-align:center; }
+  .wordmark{ font-family:var(--serif); font-weight:600; font-size:1.8rem; text-decoration:none; color:var(--ink); }
+  .wordmark span{ color:var(--signal); }
+  .back{ display:block; text-align:center; font-family:var(--mono); font-size:0.72rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--ink-dim); text-decoration:none; padding:14px 0; border-bottom:1px solid var(--rule); }
+  .back:hover{ color:var(--signal); }
+
+  main{ padding:50px 0 90px; }
+  .kicker{ font-family:var(--mono); font-size:0.76rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--signal); margin:0 0 16px; }
+  h1{ font-family:var(--serif); font-weight:600; font-size:clamp(2rem,5vw,2.8rem); line-height:1.15; margin:0 0 20px; }
+  .dek{ font-family:var(--serif); font-style:italic; font-size:1.25rem; color:var(--ink-dim); margin:0 0 26px; }
+  .byline-row{ font-family:var(--mono); font-size:0.76rem; color:var(--ink-dim); padding-bottom:30px; border-bottom:1px solid var(--rule); margin-bottom:34px; }
+  .byline-row strong{ color:var(--ink); }
+  .body-text{ font-family:var(--serif); font-size:1.15rem; color:var(--ink); white-space:pre-wrap; }
+  .body-text p{ margin:0 0 24px; }
+
+  .state{ font-family:var(--mono); font-size:0.85rem; color:var(--ink-dim); padding:60px 0; text-align:center; }
+
+  .comments{ margin-top:60px; border-top:3px double var(--ink); padding-top:36px; }
+  .comments h2{ font-family:var(--serif); font-weight:600; font-size:1.4rem; margin:0 0 26px; }
+  .comment{ border-bottom:1px solid var(--rule); padding:16px 0; }
+  .comment .who{ font-family:var(--mono); font-size:0.74rem; color:var(--signal); margin-bottom:6px; }
+  .comment .when{ color:var(--ink-dim); font-weight:400; }
+  .comment p{ margin:0; font-size:0.95rem; }
+  .comment-form{ margin-top:30px; border:1px solid var(--rule); padding:24px; }
+  .comment-form label{ display:block; font-family:var(--mono); font-size:0.68rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--ink-dim); margin:12px 0 6px; }
+  .comment-form input, .comment-form textarea{ width:100%; border:1px solid var(--rule); background:transparent; padding:10px 12px; font-family:var(--sans); font-size:0.92rem; color:var(--ink); }
+  .comment-form textarea{ min-height:90px; resize:vertical; }
+  .comment-form button{ margin-top:16px; background:var(--ink); color:var(--paper); border:none; padding:11px 22px; font-family:var(--mono); font-size:0.78rem; cursor:pointer; }
+  .comment-form button:hover{ background:var(--signal); }
+  .comment-msg{ font-family:var(--mono); font-size:0.72rem; margin-top:10px; color:var(--signal); }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="index.html" class="wordmark">ANSTR<span>O</span></a>
+</header>
+<a href="index.html" class="back">← Back to the Feed</a>
+
+<main class="wrap">
+  <div id="content">
+    <p class="state">Loading…</p>
+  </div>
+</main>
+
+<script>
+const sb = window.ANSTRO_CONFIGURED
+  ? supabase.createClient(window.ANSTRO_CONFIG.SUPABASE_URL, window.ANSTRO_CONFIG.SUPABASE_ANON_KEY)
+  : null;
+
+const params = new URLSearchParams(window.location.search);
+const slug = params.get('slug');
+const contentEl = document.getElementById('content');
+
+function escapeHTML(str){
+  const d = document.createElement('div');
+  d.textContent = str || '';
+  return d.innerHTML;
+}
+
+async function loadArticle(){
+  if(!sb){
+    contentEl.innerHTML = `<p class="state">Not connected to a database yet. Open <code>config.js</code> and add your Supabase keys — see SETUP.md.</p>`;
+    return;
+  }
+  if(!slug){
+    contentEl.innerHTML = `<p class="state">No article specified. <a href="index.html">Return to the feed.</a></p>`;
+    return;
+  }
+
+  const { data: article, error } = await sb.from('articles').select('*').eq('slug', slug).eq('published', true).single();
+  if(error || !article){
+    contentEl.innerHTML = `<p class="state">This entry isn't available — it may be unpublished or the link is wrong. <a href="index.html">Return to the feed.</a></p>`;
+    return;
+  }
+
+  document.title = `${article.headline} — ANSTRO`;
+  const bodyHTML = (article.body || '').split('\n\n').map(p => `<p>${escapeHTML(p)}</p>`).join('');
+
+  contentEl.innerHTML = `
+    <p class="kicker">${escapeHTML(article.tag || 'Notebook')}</p>
+    <h1>${escapeHTML(article.headline)}</h1>
+    ${article.dek ? `<p class="dek">${escapeHTML(article.dek)}</p>` : ''}
+    <div class="byline-row"><strong>By ${escapeHTML(article.byline || 'Jai Pritam SK')}</strong> · ${escapeHTML(article.read_time || '')} · ${new Date(article.created_at).toLocaleDateString()}</div>
+    <div class="body-text">${bodyHTML || '<p>(No body text yet.)</p>'}</div>
+
+    <div class="comments">
+      <h2>Comments</h2>
+      <div id="comment-list"><p class="state" style="padding:20px 0;">Loading comments…</p></div>
+      <div class="comment-form">
+        <label for="c-name">Name</label>
+        <input id="c-name" type="text" placeholder="Your name">
+        <label for="c-body">Comment</label>
+        <textarea id="c-body" placeholder="Share your thoughts..."></textarea>
+        <button id="c-submit">Post Comment</button>
+        <div class="comment-msg" id="c-msg"></div>
+      </div>
+    </div>
+  `;
+
+  loadComments(article.id);
+  document.getElementById('c-submit').addEventListener('click', () => postComment(article.id));
+}
+
+async function loadComments(articleId){
+  const listEl = document.getElementById('comment-list');
+  const { data, error } = await sb.from('comments').select('*').eq('article_id', articleId).order('created_at', { ascending: false });
+  if(error){ listEl.innerHTML = `<p class="state">Couldn't load comments.</p>`; return; }
+  if(!data.length){ listEl.innerHTML = `<p class="state" style="padding:14px 0;">No comments yet — be the first.</p>`; return; }
+  listEl.innerHTML = data.map(c => `
+    <div class="comment">
+      <div class="who">${escapeHTML(c.author_name)} <span class="when">· ${new Date(c.created_at).toLocaleString()}</span></div>
+      <p>${escapeHTML(c.body)}</p>
+    </div>
+  `).join('');
+}
+
+async function postComment(articleId){
+  const name = document.getElementById('c-name').value.trim();
+  const body = document.getElementById('c-body').value.trim();
+  const msgEl = document.getElementById('c-msg');
+  if(!name || !body){ msgEl.textContent = 'Add your name and a comment first.'; return; }
+
+  const { error } = await sb.from('comments').insert({ article_id: articleId, author_name: name, body });
+  if(error){ msgEl.textContent = error.message; return; }
+
+  document.getElementById('c-name').value = '';
+  document.getElementById('c-body').value = '';
+  msgEl.textContent = '';
+  loadComments(articleId);
+}
+
+loadArticle();
+</script>
+
+</body>
+</html>
